@@ -28,6 +28,22 @@ app.get('/productos', async (req, res) => {
     }
 });
 
+app.get('/facturas/verificar-cheque/:numero', async (req, res) => {
+    try {
+        const { numero } = req.params;
+        const pool = await sql.connect(dbConfig);
+        const result = await pool.request()
+            .input('numero', sql.VarChar, numero)
+            .query("SELECT COUNT(*) as existe FROM facturas WHERE numero_cheque = @numero");
+
+        // Si existe > 0, es que el cheque ya se usó
+        const yaExiste = result.recordset[0].existe > 0;
+        res.json({ existe: yaExiste });
+    } catch (err) {
+        res.status(500).send("Error al verificar cheque: " + err.message);
+    }
+});
+
 app.get('/clientes', async (req, res) => {
     try {
         let pool = await sql.connect(dbConfig);
@@ -65,7 +81,7 @@ app.post('/facturas', async (req, res) => {
     }
 });
 
-// Agregué esta ruta porque tu App.jsx la llama para guardar los productos de la factura
+
 app.post('/facturas/detalles', async (req, res) => {
     try {
         const { detalles } = req.body;
